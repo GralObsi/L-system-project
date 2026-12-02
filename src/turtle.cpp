@@ -57,15 +57,21 @@ void Turtle::setPenColor(Color color) {
 
 void Turtle::clear() {
 	while(lines.size()) lines.pop_back();
+	charts = 0;
 	edges[0] = Vector2{0.0, 0.0}; edges[1] = Vector2{0.0, 0.0};
 	penPosition = Vector2{0.0, 0.0};
 	penAngle = 90.0;
+	isPenDowned = true;
 }
 
 void Turtle::draw() {
 	for(int unsigned i = 0; i < lines.size(); i++) {
-		if(lines[i].getColor().a != 0)lines[i].draw(transform);
+		if(lines[i].getColor().a != 0) lines[i].draw(transform);
 	}
+}
+
+int Turtle::getCharts() {
+	return charts;
 }
 
 void Turtle::setScale(float scale) {
@@ -84,5 +90,6 @@ Vector2 Turtle::getSystemCenter() {
 }
 
 void Turtle::addLine(TurtleLine line) {
+	if(line.getColor().a != 0) charts++;
 	lines.push_back(line);
 }

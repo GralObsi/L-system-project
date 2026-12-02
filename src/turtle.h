@@ -18,6 +18,7 @@ public:
 	void setPenColor(Color color);
 	void clear();
 	void draw();
+	int getCharts();
 
 	TransMatrix transform{};
 	void setScale(float scale);
@@ -33,5 +34,6 @@ private:
 	Vector2 edges[2]{Vector2{0.0, 0.0}, Vector2{0.0, 0.0}};
 
 	std::vector<TurtleLine> lines;
+	int charts = 0;
 	void addLine(TurtleLine line);
 };

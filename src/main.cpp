@@ -249,6 +249,11 @@ int main() {
                 "Return camera"
             )
         ) returnCamera();
+        DrawText(
+            std::string{
+                "Charts: " + std::to_string(turtle.getCharts())
+            }.c_str(), 16, screenCenter.y * 2 - 16 - 20, 20, GREEN
+        );
         // Right box (File loader)
         DrawText("File loader", edgeMargin, 16, 20, GREEN);
         num = 0;
