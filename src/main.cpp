@@ -117,9 +117,9 @@ int main() {
         isViewportFocused = IsWindowFocused();
         if(updated) {
             updated = false;
-            iterationsBox.setString(std::to_string(iterations));
-            angleBox.setString(std::to_string(angle));
-            decayBox.setString(std::to_string(decay));
+            iterationsBox.setString(std::to_string(iterations), 0);
+            angleBox.setString(std::to_string(angle), 2);
+            decayBox.setString(std::to_string(decay), 2);
         }
         // Mouse position
         auto curMousePos = GetMousePosition();
