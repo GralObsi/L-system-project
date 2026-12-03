@@ -9,7 +9,8 @@ public:
 	TextBox(Vector2 newPos, Vector2 newSize, const char* newHeader, int newTextSize);
 	void draw();
 	std::string getString();
-	void setString(std::string str, int afterPoint);
+	void setString(std::string str);
+	void setFloat(std::string str, int afterPoint);
 
 	void setPosition(Vector2 newPosition);
 	Vector2 getPosition();

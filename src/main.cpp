@@ -5,9 +5,7 @@
 #include "linegenerator.h"
 #include "lineparser.h"
 #include "fileselector.h"
-#include <fstream>
-#include "json.hpp"
-using nlohmann::json;
+#include "jsonloader.h"
 
 #define RAYGUI_IMPLEMENTATION
 #define RAYGUI_FONT_ICONS_BAKING
@@ -20,7 +18,7 @@ const int ruleLength = 32;
 const int rulesCount = 8;
 
 const std::string basicLSystem = "{"
-    "\"alphabet\": [\"f\", \"x\"],"
+    "\"alphabet\": \"f, x\","
 	"\"axiom\": \"x\","
 	"\"rules\": {"
 	"	\"f\": \"f\","
@@ -36,14 +34,14 @@ Vector2 screenCenter{screenWidth / 2.0, screenHeight / 2.0};
 float scrollSpeed = 0.1;
 float zoom = 1.0;
 bool isFullscreen = false;
-bool updated = true;
+bool newLoaded = true;
 
 Turtle turtle{200.0, 600.0, 90.0};
 LineGenerator lineGen{};
 LineParser parser{&turtle};
+JSONLoader loader{};
 
 void loadLSystem(json lsystem);
-void loadLSystem(std::string content);
 void saveLSystem(json lsystem, std::string saveTo);
 void resetLSystem();
 
@@ -59,10 +57,10 @@ void updateLSystem();
 void returnCamera();
 void generate();
 
-char alphabet[ruleLength] = "f,x";
-char axiom[ruleLength] = "x";
-char ruleNames[rulesCount][2] = {"f", "x"};
-char rules[rulesCount][ruleLength] = {"f", "f[-x][+x]"};
+std::string alphabet = "f,x";
+std::string axiom = "x";
+std::string ruleNames[rulesCount] = {"f", "x"};
+std::string rules[rulesCount] = {"f", "f[-x][+x]"};
 float iterations = 8.0f;
 float angle = 30.0f;
 float decay = 0.78f;
@@ -78,26 +76,33 @@ int main() {
     bool saveDialogEnabled = false;
     bool isViewportFocused = IsWindowFocused();
     // UI properties
-    bool alphabetTBEditMode = false;
-    bool axiomTBEditMode = false;
-    bool ruleNamesTBEditMode[rulesCount];
-    for(int i = 0; i < rulesCount; i++) ruleNamesTBEditMode[i] = false;
-    bool rulesTBEditMode[rulesCount];
-    for(int i = 0; i < rulesCount; i++) rulesTBEditMode[i] = false;
     bool saveDialogTextBox = false;
     // Text box preload
-    TextBox iterationsBox{
+    TextBox alphabetField{
+        Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Alphabet", ruleLength
+    };
+    TextBox axiomField{
+        Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Axiom", ruleLength
+    };
+    std::pair<TextBox, TextBox> rulesFileds[rulesCount];
+    for(int i = 0; i < rulesCount; i++) {
+        rulesFileds[i].first = TextBox{
+            Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "", 1
+        };
+        rulesFileds[i].second = TextBox{
+            Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, std::to_string(i).c_str(), ruleLength
+        };
+    }
+    TextBox iterationsField{
         Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Iter.", 16
     };
-    TextBox angleBox{
+    TextBox angleField{
         Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Angle", 16
     };
-    TextBox decayBox{
+    TextBox decayField{
         Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Decay", 16
     };
-    // first load
     resetLSystem();
-    generate();
     // Game-loop
     while (!WindowShouldClose()) {
         Vector2 boxSize = {272.0, screenCenter.y * 2};
@@ -113,18 +118,22 @@ int main() {
                 loadedName[i] = '\0';
             }
             for(unsigned int i = 0; i < fileName.size(); i++) loadedName[i] = fileName[i];
-            std::ifstream file{filePath};
-            json content = json::parse(file);
-            loadLSystem(content);
+            loadLSystem(loader.LoadJSON(filePath));
             selector.setSelected(-1);
         }
         if(isViewportFocused == false && IsWindowFocused() == true) selector.Update();
         isViewportFocused = IsWindowFocused();
-        if(updated) {
-            updated = false;
-            iterationsBox.setString(std::to_string(iterations), 0);
-            angleBox.setString(std::to_string(angle), 2);
-            decayBox.setString(std::to_string(decay), 2);
+        if(newLoaded) {
+            newLoaded = false;
+            alphabetField.setString(alphabet);
+            axiomField.setString(axiom);
+            for(int i = 0; i < rulesCount; i++) {
+                rulesFileds[i].first.setString(ruleNames[i]);
+                rulesFileds[i].second.setString(rules[i]);
+            }
+            iterationsField.setFloat(std::to_string(iterations), 0);
+            angleField.setFloat(std::to_string(angle), 2);
+            decayField.setFloat(std::to_string(decay), 2);
         }
         // Mouse position
         auto curMousePos = GetMousePosition();
@@ -192,68 +201,64 @@ int main() {
         auto offsetNum = [](float start, float width, int* num){
             return (float)(start + ((*num)++) * width);
         };
-        DrawText("Alphabet", margin, startY - 16, 10, GREEN);
-        if(GuiTextBox(
-            (Rectangle){
-                margin, startY, boxSize.x - (float)(margin * 2.0), boxWidth
-            }, alphabet, 32, alphabetTBEditMode
-        )) alphabetTBEditMode = !alphabetTBEditMode;
-        DrawText(
-            "Generation", margin, offsetNum(startY, boxWidth + gap, &num) + 16,
-            10, GREEN
-        );
-        if(GuiTextBox(
-            (Rectangle){
-                margin, offsetNum(startY, boxWidth + gap, &num),
-                boxSize.x - (float)(margin * 2.0), boxWidth
-            }, axiom, 32, axiomTBEditMode
-        )) axiomTBEditMode = !axiomTBEditMode;
+        // alphabet
+        alphabetField.setPosition({margin, startY});
+        alphabetField.setSize({boxSize.x - (float)(72.0), boxWidth});
+        alphabet = alphabetField.getString();
+        alphabetField.draw();
+        // axiom
+        axiomField.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
+        axiomField.setSize({boxSize.x - (float)(72.0), boxWidth});
+        axiom = axiomField.getString();
+        axiomField.draw();
+        // rules
         int occupied = 1;
         for(int i = 0; i < rulesCount; i++) if(ruleNames[i][0] != '\0') occupied = i+2;
         if(occupied > rulesCount) occupied = rulesCount;
         float boxPosY = offsetNum(startY, boxWidth + gap, &num);
         for(int i = 0; i < occupied; i++) {
-            if(GuiTextBox(
-                (Rectangle){
-                    margin, boxPosY, boxWidth, boxWidth
-                }, ruleNames[i], 2, ruleNamesTBEditMode[i]
-            )) ruleNamesTBEditMode[i] = !(ruleNamesTBEditMode[i]);
-            if(GuiTextBox(
-                (Rectangle){
-                    margin + boxWidth + gap, boxPosY,
-                    boxSize.x - (float)(2.0 * margin + boxWidth + gap), boxWidth
-                }, rules[i], 32, rulesTBEditMode[i]
-            )) rulesTBEditMode[i] = !(rulesTBEditMode[i]);
+            // name
+            rulesFileds[i].first.setPosition({margin, boxPosY});
+            rulesFileds[i].first.setSize({boxWidth, boxWidth});
+            ruleNames[i] = rulesFileds[i].first.getString();
+            rulesFileds[i].first.draw();
+            // body
+            rulesFileds[i].second.setPosition({margin + boxWidth + gap, boxPosY});
+            rulesFileds[i].second.setSize(
+                {boxSize.x - (float)(2.0 * margin + boxWidth + gap), boxWidth}
+            );
+            rules[i] = rulesFileds[i].second.getString();
+            rulesFileds[i].second.draw();
+            // margin offset
             boxPosY = offsetNum(startY, boxWidth + gap, &num);
         }
-        iterationsBox.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
-        iterationsBox.setSize({boxSize.x - (float)(72.0), boxWidth});
-        if(iterations != TextToFloat(iterationsBox.getString().c_str())) {
-            iterations = TextToFloat(iterationsBox.getString().c_str());
+        iterationsField.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
+        iterationsField.setSize({boxSize.x - (float)(72.0), boxWidth});
+        if(iterations != TextToFloat(iterationsField.getString().c_str())) {
+            iterations = TextToFloat(iterationsField.getString().c_str());
             updateLSystem();
         };
-        iterationsBox.draw();
-        angleBox.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
-        angleBox.setSize({boxSize.x - (float)(72.0), boxWidth});
-        if(angle != TextToFloat(angleBox.getString().c_str())) {
-            angle = TextToFloat(angleBox.getString().c_str());
+        iterationsField.draw();
+        angleField.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
+        angleField.setSize({boxSize.x - (float)(72.0), boxWidth});
+        if(angle != TextToFloat(angleField.getString().c_str())) {
+            angle = TextToFloat(angleField.getString().c_str());
             updateLSystem();
         };
-        angleBox.draw();
-        decayBox.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
-        decayBox.setSize({boxSize.x - (float)(72.0), boxWidth});
-        if(decay != TextToFloat(decayBox.getString().c_str())) {
-            decay = TextToFloat(decayBox.getString().c_str());
+        angleField.draw();
+        decayField.setPosition({margin, offsetNum(startY, boxWidth + gap, &num)});
+        decayField.setSize({boxSize.x - (float)(72.0), boxWidth});
+        if(decay != TextToFloat(decayField.getString().c_str())) {
+            decay = TextToFloat(decayField.getString().c_str());
             updateLSystem();
         };
-        decayBox.draw();
+        decayField.draw();
         if(
             GuiButton(
                 (Rectangle){
                     margin, offsetNum(startY, boxWidth + gap, &num),
                     boxSize.x - (float)(margin * 2.0), boxWidth
-                },
-                "Generate L-System"
+                }, "Generate L-System"
             )
         ) generate();
         if(
@@ -338,21 +343,16 @@ int main() {
                         std::string axiomStr{axiom};
                         std::map<std::string, std::string> rulesMap{};
                         for(int i = 0; i < occupied - 1; i++) {
-                            rulesMap.insert({std::string{ruleNames[i][0]}, rules[i]});
+                            rulesMap.insert({ruleNames[i], rules[i]});
                         }
                         // Json
                         json content = {};
-                        content.push_back(json::object_t::value_type("axiom", axiomStr));
-                        content.push_back(json::object_t::value_type("rules", rulesMap));
-                        content.push_back(
-                            json::object_t::value_type("iterations", roundf(iterations))
-                        );
-                        content.push_back(
-                            json::object_t::value_type("angle", roundf(angle))
-                        );
-                        content.push_back(
-                            json::object_t::value_type("decay", roundf(decay * 100) / 100)
-                        );
+                        content.push_back(objectValue("alphabet", alphabet));
+                        content.push_back(objectValue("axiom", axiomStr));
+                        content.push_back(objectValue("rules", rulesMap));
+                        content.push_back(objectValue("iterations", roundf(iterations)));
+                        content.push_back(objectValue("angle", roundf(angle)));
+                        content.push_back(objectValue("decay", roundf(decay * 100) / 100));
                         saveLSystem(content, lsystemsDir + "/" + std::string{loadedName});
                         loadedSystem = lsystemsDir + "/" + std::string{loadedName};
                         selector.Update();
@@ -370,48 +370,31 @@ int main() {
 
 void loadLSystem(json lsystem) {
     clearLSystem();
-    // axiom
-    std::string axiomVal = json::string_t{lsystem["axiom"]}.c_str();
-    for(unsigned int i = 0; i < axiomVal.size(); i++) {
-        if(i == ruleLength || axiomVal[i] == '\0') break;
-        axiom[i] = axiomVal[i];
-    }
-    // rules
-    auto rulesObj = lsystem["rules"].get<json::object_t>();
+    alphabet = jsonString{lsystem["alphabet"]}.c_str();
+    axiom = jsonString{lsystem["axiom"]}.c_str();
+    auto rulesObj = lsystem["rules"].get<object>();
     int ruleNum = 0;
     for(auto it = rulesObj.begin(); it != rulesObj.end(); it++) {
         if(ruleNum + 1 == rulesCount) break;
-        // name
-        ruleNames[ruleNum][0] = (it->first)[0];
-        // rule
-        std::string rule = json::string_t{lsystem["rules"][it->first]};
-        for(unsigned int i = 0; i < rule.size(); i++) {
-            rules[ruleNum][i] = rule[i];
-        }
+        ruleNames[ruleNum] = (it->first);
+        rules[ruleNum] = json::string_t{lsystem["rules"][it->first]};
         ruleNum += 1;
     }
     // parameters
-    iterations = json::number_float_t{lsystem["iterations"]};
-    angle = json::number_float_t{lsystem["angle"]};
-    decay = json::number_float_t{lsystem["decay"]};
+    iterations = jsonInt{lsystem["iterations"]};
+    angle = jsonFloat{lsystem["angle"]};
+    decay = jsonFloat{lsystem["decay"]};
 
-    updated = true;
+    newLoaded = true;
     generate();
 }
 
-void loadLSystem(std::string content) {
-    auto J = json::parse(content);
-    loadLSystem(J);
-}
-
 void saveLSystem(json lsystem, std::string saveTo) {
-    std::ofstream jsonFile{saveTo};
-    jsonFile << lsystem;
-    jsonFile.close();
+    loader.writeJSON(lsystem, saveTo);
 }
 
 void resetLSystem() {
-    loadLSystem(basicLSystem);
+    loadLSystem(loader.parseJSON(basicLSystem));
     loadedSystem = "";
     for(int i = 0; i < 256; i++) {
         if(loadedName[i] == '\0') break;
@@ -420,12 +403,11 @@ void resetLSystem() {
 }
 
 void clearLSystem() {
-    for(int i = 0; i < ruleLength; i++) axiom[i] = '\0';
+    alphabet = "";
+    axiom = "";
     for(int i = 0; i < rulesCount; i++) {
-        ruleNames[i][0] = '\0';
-        for(int j = 0; j < ruleLength; j++) {
-            rules[i][j] = '\0';
-        }
+        ruleNames[i] = "";
+        rules[i] = "";
     }
 }
 
@@ -459,11 +441,10 @@ void returnCamera() {
 
 void generate() {
     // Convertation
-    std::string axiomStr{axiom};
     std::map<char, std::string> rulesMap;
     for(int i = 0; i < rulesCount; i++) rulesMap.insert({ruleNames[i][0], rules[i]});
     // Generation
-    setupLSystem(std::string{alphabet}, axiomStr, rulesMap);
+    setupLSystem(alphabet, axiom, rulesMap);
     updateLSystem();
     returnCamera();
 }

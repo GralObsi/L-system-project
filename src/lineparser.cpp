@@ -67,10 +67,10 @@ void LineParser::setAlphabet(std::string alphabetStr) {
 	char letter = '\0';
 	for(unsigned int i = 0; i < alphabetStr.size(); i++) {
 		if(alphabetStr[i] == ',') {
-			alphabet.push_back(letter);
+			if(letter != ' ') alphabet.push_back(letter);
 			letter = '\0';
 		}
-		else if(letter == '\0' && letter != ' ') {
+		else if(letter == '\0' || letter == ' ') {
 			letter = alphabetStr[i];
 		}
 	}
