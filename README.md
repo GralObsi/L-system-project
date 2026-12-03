@@ -1,13 +1,13 @@
 ## L-System project with Raylib
 A simple C++ program for visualize defined L-Systems
-![Upload gif - myimgs.org](https://myimgs.org/storage/images/91482/Screenshot2026-11-23195300.png)
+![Image uploaded by myimgs.org](https://myimgs.org/storage/images/96456/screenshot-20261203-220540-1.png)
 
 ## Features
  - Define L-Systems in program
  - Define L-System parameters
  - Set turtle commands
 
-## Turtle Command Sheet
+## L-System Alphabet
 - | **+** | \- rotates turtle on right
 - | **-** | \- rotates turtle on left
 - | **[** | \- saves turtle position and rotation

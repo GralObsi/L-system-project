@@ -350,7 +350,7 @@ int main() {
                         content.push_back(objectValue("alphabet", alphabet));
                         content.push_back(objectValue("axiom", axiomStr));
                         content.push_back(objectValue("rules", rulesMap));
-                        content.push_back(objectValue("iterations", roundf(iterations)));
+                        content.push_back(objectValue("iterations", (int)roundf(iterations)));
                         content.push_back(objectValue("angle", roundf(angle)));
                         content.push_back(objectValue("decay", roundf(decay * 100) / 100));
                         saveLSystem(content, lsystemsDir + "/" + std::string{loadedName});
@@ -370,9 +370,10 @@ int main() {
 
 void loadLSystem(json lsystem) {
     clearLSystem();
-    alphabet = jsonString{lsystem["alphabet"]}.c_str();
-    axiom = jsonString{lsystem["axiom"]}.c_str();
-    auto rulesObj = lsystem["rules"].get<object>();
+    auto basicSystem = loader.parseJSON(basicLSystem);
+    alphabet = loader.getString(lsystem, "alphabet", basicSystem["alphabet"]);
+    axiom = loader.getString(lsystem, "axiom", basicSystem["axiom"]);
+    auto rulesObj = loader.getObject(lsystem, "rules", basicSystem["rules"].get<object>());
     int ruleNum = 0;
     for(auto it = rulesObj.begin(); it != rulesObj.end(); it++) {
         if(ruleNum + 1 == rulesCount) break;
@@ -381,9 +382,9 @@ void loadLSystem(json lsystem) {
         ruleNum += 1;
     }
     // parameters
-    iterations = jsonInt{lsystem["iterations"]};
-    angle = jsonFloat{lsystem["angle"]};
-    decay = jsonFloat{lsystem["decay"]};
+    iterations = loader.getInt(lsystem, "iterations", basicSystem["iterations"]);
+    angle = loader.getFloat(lsystem, "angle", basicSystem["angle"]);
+    decay = loader.getFloat(lsystem, "decay", basicSystem["decay"]);
 
     newLoaded = true;
     generate();

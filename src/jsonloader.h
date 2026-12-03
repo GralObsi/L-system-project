@@ -15,4 +15,9 @@ public:
 	json LoadJSON(std::string filePath);
 	json parseJSON(std::string content);
 	void writeJSON(json content, std::string saveTo);
+
+	std::string getString(json content, const char* key, std::string byDefault);
+	object getObject(json content, const char* key, object byDefault);
+	float getFloat(json content, const char* key, float byDefault);
+	int getInt(json content, const char* key, float byDefault);
 };
