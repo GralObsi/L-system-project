@@ -20,6 +20,7 @@ const int ruleLength = 32;
 const int rulesCount = 8;
 
 const std::string basicLSystem = "{"
+    "\"alphabet\": [\"f\", \"x\"],"
 	"\"axiom\": \"x\","
 	"\"rules\": {"
 	"	\"f\": \"f\","
@@ -50,12 +51,15 @@ std::string loadedSystem = "";
 char loadedName[256];
 
 void clearLSystem();
-void setupLSystem(std::string sysAxiom, std::map<char, std::string> sysRules);
+void setupLSystem(
+    std::string sysAlphabet, std::string sysAxiom, std::map<char, std::string> sysRules
+);
 void createLSystem(int sysIterations, float sysAngle, float sysDecay);
 void updateLSystem();
 void returnCamera();
 void generate();
 
+char alphabet[ruleLength] = "f,x";
 char axiom[ruleLength] = "x";
 char ruleNames[rulesCount][2] = {"f", "x"};
 char rules[rulesCount][ruleLength] = {"f", "f[-x][+x]"};
@@ -74,6 +78,7 @@ int main() {
     bool saveDialogEnabled = false;
     bool isViewportFocused = IsWindowFocused();
     // UI properties
+    bool alphabetTBEditMode = false;
     bool axiomTBEditMode = false;
     bool ruleNamesTBEditMode[rulesCount];
     for(int i = 0; i < rulesCount; i++) ruleNamesTBEditMode[i] = false;
@@ -187,9 +192,20 @@ int main() {
         auto offsetNum = [](float start, float width, int* num){
             return (float)(start + ((*num)++) * width);
         };
+        DrawText("Alphabet", margin, startY - 16, 10, GREEN);
         if(GuiTextBox(
             (Rectangle){
                 margin, startY, boxSize.x - (float)(margin * 2.0), boxWidth
+            }, alphabet, 32, alphabetTBEditMode
+        )) alphabetTBEditMode = !alphabetTBEditMode;
+        DrawText(
+            "Generation", margin, offsetNum(startY, boxWidth + gap, &num) + 16,
+            10, GREEN
+        );
+        if(GuiTextBox(
+            (Rectangle){
+                margin, offsetNum(startY, boxWidth + gap, &num),
+                boxSize.x - (float)(margin * 2.0), boxWidth
             }, axiom, 32, axiomTBEditMode
         )) axiomTBEditMode = !axiomTBEditMode;
         int occupied = 1;
@@ -413,7 +429,10 @@ void clearLSystem() {
     }
 }
 
-void setupLSystem(std::string sysAxiom, std::map<char, std::string> sysRules) {
+void setupLSystem(
+    std::string sysAlphabet, std::string sysAxiom, std::map<char, std::string> sysRules
+) {
+    parser.setAlphabet(sysAlphabet);
     lineGen.setAxiom(sysAxiom);
     lineGen.setRules(sysRules);
 }
@@ -444,7 +463,7 @@ void generate() {
     std::map<char, std::string> rulesMap;
     for(int i = 0; i < rulesCount; i++) rulesMap.insert({ruleNames[i][0], rules[i]});
     // Generation
-    setupLSystem(axiomStr, rulesMap);
+    setupLSystem(std::string{alphabet}, axiomStr, rulesMap);
     updateLSystem();
     returnCamera();
 }

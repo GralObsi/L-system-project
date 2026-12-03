@@ -1,0 +1,1 @@
+{"angle":60.0,"axiom":"a","decay":0.7799999713897705,"iterations":8.0,"rules":{"a":"b-a-b","b":"a+b+a"}}

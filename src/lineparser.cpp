@@ -1,5 +1,6 @@
 #include "lineparser.h"
 #include "raymath.h"
+#include <algorithm>
 
 float getRandFloat(float from, float to);
 
@@ -48,7 +49,9 @@ void LineParser::parse(std::string line) {
 			case '~':
 				isRand = true;
 			default:
-				turtle->forward(segmentLength * pow(decay, curLayer));
+				if(std::find(alphabet.begin(), alphabet.end(), command) != alphabet.end()) {
+					turtle->forward(segmentLength * pow(decay, curLayer));
+				}
 				break;
 		}
 	}
@@ -57,6 +60,25 @@ void LineParser::parse(std::string line) {
 void LineParser::setColors(std::pair<Color, Color> colorPair) {
 	startColor = colorPair.first;
 	endColor = colorPair.second;
+}
+
+void LineParser::setAlphabet(std::string alphabetStr) {
+	alphabet.clear();
+	char letter = '\0';
+	for(unsigned int i = 0; i < alphabetStr.size(); i++) {
+		if(alphabetStr[i] == ',') {
+			alphabet.push_back(letter);
+			letter = '\0';
+		}
+		else if(letter == '\0' && letter != ' ') {
+			letter = alphabetStr[i];
+		}
+	}
+	if(letter != '\0') alphabet.push_back(letter);
+}
+
+std::vector<char> LineParser::getAlphabet() {
+	return alphabet;
 }
 
 void LineParser::setAngle(float newAngle) {
