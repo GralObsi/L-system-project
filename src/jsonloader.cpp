@@ -12,7 +12,8 @@ json JSONLoader::parseJSON(std::string content) {
 
 void JSONLoader::writeJSON(json content, std::string saveTo) {
 	std::ofstream file{saveTo};
-	file << content;
+	std::string jsonStringified{content.dump(1, '\t')};
+	file << jsonStringified;
 	file.close();
 }
 

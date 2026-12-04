@@ -85,12 +85,15 @@ int main() {
         Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "Axiom", ruleLength
     };
     std::pair<TextBox, TextBox> rulesFileds[rulesCount];
+    std::string rulesFiledsIds[rulesCount];
     for(int i = 0; i < rulesCount; i++) {
+        rulesFiledsIds[i] = std::to_string(i+1);
         rulesFileds[i].first = TextBox{
             Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, "", 1
         };
         rulesFileds[i].second = TextBox{
-            Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f}, std::to_string(i).c_str(), ruleLength
+            Vector2{0.0f, 0.0f}, Vector2{0.0f, 0.0f},
+            rulesFiledsIds[i].c_str(), ruleLength
         };
     }
     TextBox iterationsField{

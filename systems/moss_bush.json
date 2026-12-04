@@ -1,1 +1,11 @@
-{"angle":35.0,"axiom":"x","decay":0.699999988079071,"iterations":8.0,"rules":{"f":"f","x":"f[-x][+x]x"}}
+{
+	"alphabet": "f, x",
+	"angle": 35.0,
+	"axiom": "x",
+	"decay": 0.699999988079071,
+	"iterations": 8,
+	"rules": {
+		"f": "f",
+		"x": "f[-x][+x]x"
+	}
+}

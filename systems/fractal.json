@@ -1,9 +1,10 @@
 {
+	"alphabet": "f",
+	"angle": 90.0,
 	"axiom": "f",
+	"decay": 1.0,
+	"iterations": 5,
 	"rules": {
 		"f": "f[-f][+f]ff"
-	},
-	"iterations": 5.0,
-	"angle": 90.0,
-	"decay": 1.0
+	}
 }
