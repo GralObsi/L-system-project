@@ -435,6 +435,7 @@ void updateLSystem() {
 
 void returnCamera() {
     turtle.setScale(1.0);
+    if(turtle.getSystemSize() == Vector2{0.0, 0.0}) return;
     zoom = screenCenter.y / turtle.getSystemSize().y;
     turtle.setScale(zoom);
     turtle.transform.orgin = screenCenter - turtle.getSystemCenter();

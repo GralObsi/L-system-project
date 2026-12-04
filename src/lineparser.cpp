@@ -7,7 +7,7 @@ float getRandFloat(float from, float to);
 LineParser::LineParser(Turtle* turtlePtr): turtle(turtlePtr) {}
 
 void LineParser::parse(std::string line) {
-	int curLayer = 1;
+	int curLayer = 0;
 	bool isRand = false;
 	for(int unsigned i = 0; i < line.size(); i++) {
 		bool r = isRand;
@@ -25,7 +25,7 @@ void LineParser::parse(std::string line) {
 			case '[':
 				turtle->saveState();
 				curLayer += 1;
-				if(curLayer > 0 && curLayer <= maxLightLevel) {
+				if(curLayer > -1 && curLayer <= maxLightLevel) {
 					turtle->setPenColor(
 						Color{ColorLerp(startColor, endColor, (float)curLayer / maxLightLevel)}
 					);
@@ -34,7 +34,7 @@ void LineParser::parse(std::string line) {
 			case ']':
 				turtle->loadState();
 				curLayer -= 1;
-				if(curLayer > 0 && curLayer <= maxLightLevel) {
+				if(curLayer > -1 && curLayer <= maxLightLevel) {
 					turtle->setPenColor(
 						Color{ColorLerp(startColor, endColor, (float)curLayer / maxLightLevel)}
 					);
